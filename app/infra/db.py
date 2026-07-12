@@ -7,7 +7,7 @@ from typing import Annotated
 
 from dotenv import load_dotenv
 from fastapi import Depends
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 load_dotenv()
@@ -26,4 +26,11 @@ def get_db():
         db.close()
 
 
+def get_ro_engine() -> Engine:
+    return ro_engine
+
+
 Db = Annotated[Session, Depends(get_db)]
+# 跟 LlmClient 同一招:services/ai.py 不寫死 ro_engine,測試用
+# app.dependency_overrides[get_ro_engine] = lambda: test_ro_engine 換成指向 mini_erp_test 的連線。
+RoEngine = Annotated[Engine, Depends(get_ro_engine)]

@@ -4,9 +4,8 @@ DB 權限(即使軟防線在這裡漏掉什麼,資料庫層還是會擋);軟防�
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import text
+from sqlalchemy import Engine, text
 
-from app.infra.db import ro_engine
 from app.infra.llm import LLMClient
 
 SCHEMA_DOC = """
@@ -48,7 +47,7 @@ def _serialize_value(value):
     return value
 
 
-def _execute_readonly(sql: str) -> list[dict]:
+def _execute_readonly(ro_engine: Engine, sql: str) -> list[dict]:
     with ro_engine.begin() as conn:
         conn.execute(text("SET LOCAL statement_timeout = '3s'"))
         result = conn.execute(text(sql))
@@ -65,7 +64,7 @@ def _derive_answer(rows: list[dict]) -> str | None:
     return None
 
 
-def answer_question(llm_client: LLMClient, question: str) -> dict:
+def answer_question(llm_client: LLMClient, ro_engine: Engine, question: str) -> dict:
     sql = llm_client.generate_sql(question, SCHEMA_DOC)
 
     safe, reason = _is_safe_query(sql)
@@ -73,7 +72,7 @@ def answer_question(llm_client: LLMClient, question: str) -> dict:
         return {"status": "failed", "answer": None, "sql": sql, "rows": None, "reason": reason}
 
     try:
-        rows = _execute_readonly(sql)
+        rows = _execute_readonly(ro_engine, sql)
     except Exception as exc:
         return {"status": "failed", "answer": None, "sql": sql, "rows": None, "reason": str(exc)}
 
