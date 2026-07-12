@@ -2,9 +2,10 @@
 測試走 fake client(見 tests/),不打真網路;這裡只有 OpenRouter 這個真實實作。
 """
 import os
-from typing import Protocol
+from typing import Annotated, Protocol
 
 import requests
+from fastapi import Depends
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
@@ -51,3 +52,12 @@ class OpenRouterLLMClient:
         resp.raise_for_status()
         content = resp.json()["choices"][0]["message"]["content"]
         return _clean_sql(content)
+
+
+def get_llm_client() -> LLMClient:
+    return OpenRouterLLMClient()
+
+
+# 跟 infra/db.py 的 Db 同一招:router 只認這個型別,測試用
+# app.dependency_overrides[get_llm_client] = lambda: FakeClient(...) 換掉真實客戶端。
+LlmClient = Annotated[LLMClient, Depends(get_llm_client)]
