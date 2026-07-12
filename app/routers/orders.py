@@ -5,7 +5,11 @@ from app.infra.db import Db
 from app.repositories import orders as order_repo
 from app.schemas import OrderCreate, OrderOut
 from app.services import orders as order_service
-from app.services.errors import DuplicateProductError, InsufficientStockError
+from app.services.errors import (
+    DuplicateProductError,
+    InsufficientStockError,
+    ProductNotFoundError,
+)
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -18,6 +22,9 @@ def create_order(body: OrderCreate, db: Db):
         )
     except DuplicateProductError:
         raise HTTPException(422, "duplicate product_id in items")
+    except ProductNotFoundError as exc:
+        missing = ",".join(str(product_id) for product_id in exc.missing_ids)
+        raise HTTPException(422, f"product_not_found: {missing}")
     except InsufficientStockError:
         raise HTTPException(409, "insufficient_stock")
     return order

@@ -8,7 +8,11 @@ from app.repositories import integration_logs as log_repo
 from app.repositories import orders as order_repo
 from app.repositories import products as product_repo
 from app.services import production as production_service
-from app.services.errors import DuplicateProductError, InsufficientStockError
+from app.services.errors import (
+    DuplicateProductError,
+    InsufficientStockError,
+    ProductNotFoundError,
+)
 
 
 class OrderItemLike(Protocol):
@@ -23,14 +27,19 @@ def place_order(
     if len(product_ids) != len(set(product_ids)):
         raise DuplicateProductError()
 
-    # 先算好每一品項的快照單價(讀取,不寫入)——product 不存在時視同庫存不足,
-    # 收斂到同一個 409 路徑(BUILD-SPEC §6 沒有另外列 404,不無故新增一條錯誤路徑)。
-    priced_items = []
-    for item in items:
-        product = product_repo.get_product(db, item.product_id)
-        if product is None:
-            raise InsufficientStockError()
-        priced_items.append((item.product_id, item.qty, product.list_price))
+    # F1:交易內先一次查驗所有 items 的 product_id(BUILD-SPEC §13)——缺任何一個直接 422,
+    # 訂單零殘留;不再跟「庫存不足」共用 409 路徑(修正建造原判斷 §2.3)。
+    products = product_repo.get_products_by_ids(db, product_ids)
+    products_by_id = {product.id: product for product in products}
+    missing_ids = sorted(set(product_ids) - products_by_id.keys())
+    if missing_ids:
+        raise ProductNotFoundError(missing_ids)
+
+    # 價格快照(讀取,不寫入)——沿用上面同一批查詢結果,不逐項重查。
+    priced_items = [
+        (item.product_id, item.qty, products_by_id[item.product_id].list_price)
+        for item in items
+    ]
 
     total_amount = sum((qty * price for _, qty, price in priced_items), Decimal("0"))
 

@@ -9,15 +9,15 @@ from app.repositories import leads as lead_repo
 from app.services.errors import LeadAlreadyConvertedError, LeadNotFoundError
 
 
-def convert_lead(db: Session, lead_id: int):
+def convert_lead(db: Session, lead_id: int, customer_type: str = "individual"):
     lead = lead_repo.get_lead(db, lead_id)
     if lead is None:
         raise LeadNotFoundError()
 
     try:
-        # BUILD-SPEC 沒定義轉換出的 customer.type 該是什麼——leads 表本身沒有這個資訊,
-        # 預設 individual(對方還只是一個聯絡人,不是已知的公司客戶)。
-        customer = customer_repo.create_customer(db, type="individual", name=lead.name)
+        # F2:呼叫端可指名 company/individual(router 端 Pydantic Literal 已擋非法值);
+        # 不指名時預設 individual——leads 表本身沒有能推導 company/individual 的欄位。
+        customer = customer_repo.create_customer(db, type=customer_type, name=lead.name)
         if lead_repo.mark_converted(db, lead_id, customer.id) == 0:
             raise LeadAlreadyConvertedError()
 

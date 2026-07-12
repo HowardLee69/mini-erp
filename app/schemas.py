@@ -1,6 +1,7 @@
 """Pydantic request/response models(FastAPI 邊界用,BUILD-SPEC §6 回應形狀通則)。"""
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -35,6 +36,10 @@ class LeadOut(BaseModel):
     status: str
     converted_customer_id: int | None
     created_at: datetime
+
+
+class LeadConvertIn(BaseModel):
+    type: Literal["company", "individual"] = "individual"
 
 
 class ProductCreate(BaseModel):
@@ -111,6 +116,7 @@ class ProductionBatchCreate(BaseModel):
     quantity: int
     formula_version: str
     batch_date: date
+    order_id: int | None = None
 
 
 class ProductionBatchOut(BaseModel):

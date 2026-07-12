@@ -68,6 +68,19 @@ def test_second_order_gets_409_once_stock_exhausted(client, db):
     assert r2.json()["detail"] == "insufficient_stock"
 
 
+def test_nonexistent_product_returns_422_with_no_residue(client, db):
+    customer = customers.create_customer(db, type="individual", name="測試客戶5")
+    db.commit()
+
+    r = client.post(
+        "/orders",
+        json={"customer_id": customer.id, "items": [{"product_id": 999999, "qty": 1}]},
+    )
+    assert r.status_code == 422
+    assert r.json()["detail"] == "product_not_found: 999999"
+    assert order_repo.list_orders(db) == []
+
+
 def test_duplicate_product_id_in_items_returns_422(client, db):
     customer = customers.create_customer(db, type="individual", name="測試客戶4")
     product = products.create_product(

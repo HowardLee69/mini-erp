@@ -6,7 +6,15 @@ class DuplicateProductError(Exception):
 
 
 class InsufficientStockError(Exception):
-    """庫存不足,或品項不存在(原子扣庫存 rowcount=0,BUILD-SPEC §7.1:409 insufficient_stock)。"""
+    """庫存不足(原子扣庫存 rowcount=0,BUILD-SPEC §7.1:409 insufficient_stock)。"""
+
+
+class ProductNotFoundError(Exception):
+    """items 內含不存在的 product_id(BUILD-SPEC §13 F1:422 product_not_found,訂單零殘留)。"""
+
+    def __init__(self, missing_ids: list[int]):
+        self.missing_ids = missing_ids
+        super().__init__(f"product_not_found: {missing_ids}")
 
 
 class LeadNotFoundError(Exception):

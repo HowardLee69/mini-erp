@@ -53,3 +53,24 @@ def test_custom_order_dispatch_fails_then_retry_is_idempotent(client, db, monkey
     db.commit()
     batches_after = [b for b in production_repo.list_production_batches(db) if b.order_id == order_id]
     assert len(batches_after) == 2
+
+
+def test_create_production_batch_rejects_order_id(client, db):
+    product = products.create_product(
+        db, sku="CD-3", name="瓶G3", list_price=Decimal("80.00"), current_stock=10
+    )
+    db.commit()
+
+    r = client.post(
+        "/production-batches",
+        json={
+            "product_id": product.id,
+            "quantity": 1,
+            "formula_version": "v1",
+            "batch_date": "2026-07-12",
+            "order_id": 1,
+        },
+    )
+    assert r.status_code == 422
+    assert r.json()["detail"] == "custom_batches_created_via_order_flow"
+    assert production_repo.list_production_batches(db) == []

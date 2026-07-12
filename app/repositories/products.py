@@ -22,6 +22,13 @@ def get_product(db: Session, product_id: int) -> Product | None:
     return db.get(Product, product_id)
 
 
+def get_products_by_ids(db: Session, product_ids: list[int]) -> list[Product]:
+    """F1 批次存在性查驗:一次查出 items 內所有 product_id 對應的列(含 list_price,
+    價格快照沿用同一批結果,不再逐項重查)。回傳的列數 < 傳入 id 數即代表有缺。
+    """
+    return list(db.scalars(select(Product).where(Product.id.in_(product_ids))))
+
+
 def list_products(db: Session) -> list[Product]:
     return list(db.scalars(select(Product)))
 

@@ -86,7 +86,9 @@ python -c "from app.infra.db import rw_engine; from app.models import Base; Base
 psql -d mini_erp -f scripts/grant_ro.sql
 
 # 4. .env
-cp .env.example .env   # fill OPENROUTER_API_KEY if you want /nl-query to work for real
+cp .env.example .env   # fill in your OS username for DATABASE_URL (see "Connection &
+                        # authentication" below); fill OPENROUTER_API_KEY if you want /nl-query
+                        # to work for real
 
 # 5. Seed demo data (fragrance-company scenario: paid/pending/underpaid orders, traceable batches)
 python scripts/seed.py
@@ -100,6 +102,30 @@ uvicorn app.main:app --reload
 #    handled automatically by the test fixtures)
 python -m pytest
 ```
+
+## Connection & authentication
+
+The app uses two different Postgres connections, and they authenticate two different ways —
+this is deliberate, not an inconsistency:
+
+- **RW (`DATABASE_URL`) connects over the local Unix socket using peer auth.** No password: Postgres
+  trusts the connection because the OS user making it matches a Postgres role of the same name. On a
+  typical local Postgres install, that role already exists (the account that installed/initialized
+  Postgres gets one) — this repo doesn't create it, it just relies on it. That's why the connection
+  string in `.env.example` has no host and no password — just
+  `postgresql+psycopg://<your-os-username>@/mini_erp`. This only works for whoever is running the
+  process locally; it's a local-dev convenience, not something that would work unmodified against a
+  remote Postgres.
+- **RO (`DATABASE_URL_RO`, `mini_erp_ro`) connects over TCP (`localhost`) with a password.** This
+  role isn't tied to any OS user — it's an application-level identity that exists purely to enforce
+  the read-only boundary for `/nl-query` (see "Defense in depth for AI-generated SQL" above),
+  regardless of which OS user happens to be running the server. TCP + password is the right shape
+  for a role like that: it should authenticate the same way no matter who starts the process.
+- Tests never read `.env` — `tests/conftest.py` builds its own RW connection from
+  `getpass.getuser()` (same peer-auth reasoning as above, so tests work on a fresh machine without
+  editing any file) and can be overridden entirely via `TEST_DATABASE_URL` /
+  `TEST_DATABASE_URL_RO` env vars (e.g. for CI, where the runner's OS user won't match anyone's
+  laptop).
 
 ## Design decisions
 
@@ -134,6 +160,12 @@ python -m pytest
   real concurrent requests to *demonstrate* this: a simulated concurrency test using threads carries
   real flakiness risk and doesn't add proof beyond what the SQL itself already guarantees. Real
   load/concurrency testing is the right next step before this schema serves real traffic.
+- **Validation errors are unified to 422, including cases that could arguably be 400.** FastAPI's
+  own request-parsing failures (malformed JSON, wrong field types) are already 422 by default; rather
+  than introduce a second status code for app-level validation failures that are conceptually the
+  same thing ("this request doesn't parse into something processable"), every validation failure —
+  ours or FastAPI's — returns 422. One status code for callers to check, instead of two that mean the
+  same thing.
 - **The read-only AI role is the actual security boundary, not the SQL string filter.** The
   application-level check (single statement, must start with `SELECT`/`WITH`) is convenience, not
   the defense. Verified directly: a `WITH x AS (DELETE FROM products RETURNING *) SELECT * FROM x`

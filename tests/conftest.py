@@ -1,6 +1,11 @@
 """[test] fixture 順序寫死指向 mini_erp_test,不吃 .env 的 dev URL(BUILD-SPEC §9)。
 前置(人跑一次,README 記):createdb mini_erp_test;setup_roles.sql 已對 cluster 跑過。
+
+F4:RW 連線不寫死 OS 使用者名(`getpass.getuser()`——RW 走本機 socket peer-auth,對應的
+角色名就是當前 OS 使用者),兩個測試連線字串都可被環境變數整條覆寫(換機器/CI 不用改檔)。
 """
+import getpass
+import os
 from pathlib import Path
 
 import pytest
@@ -12,8 +17,12 @@ from app.infra.db import get_db, get_ro_engine
 from app.main import app
 from app.models import Base
 
-TEST_RW_URL = "postgresql+psycopg://howard@/mini_erp_test"
-TEST_RO_URL = "postgresql+psycopg://mini_erp_ro:ro_local_dev@localhost/mini_erp_test"
+TEST_RW_URL = os.environ.get(
+    "TEST_DATABASE_URL", f"postgresql+psycopg://{getpass.getuser()}@/mini_erp_test"
+)
+TEST_RO_URL = os.environ.get(
+    "TEST_DATABASE_URL_RO", "postgresql+psycopg://mini_erp_ro:ro_local_dev@localhost/mini_erp_test"
+)
 
 GRANT_RO_SQL_PATH = Path(__file__).resolve().parent.parent / "scripts" / "grant_ro.sql"
 

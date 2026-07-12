@@ -19,3 +19,19 @@ def test_convert_lead_then_second_convert_is_blocked(client, db):
 def test_convert_nonexistent_lead_returns_404(client):
     r = client.post("/leads/999999/convert")
     assert r.status_code == 404
+
+
+def test_convert_lead_with_type_company(client):
+    lead = client.post("/leads", json={"name": "某公司窗口", "source": "web"}).json()
+
+    r = client.post(f"/leads/{lead['id']}/convert", json={"type": "company"})
+    assert r.status_code == 201
+    assert r.json()["type"] == "company"
+
+
+def test_convert_lead_without_type_defaults_individual(client):
+    lead = client.post("/leads", json={"name": "某人", "source": "web"}).json()
+
+    r = client.post(f"/leads/{lead['id']}/convert")
+    assert r.status_code == 201
+    assert r.json()["type"] == "individual"
