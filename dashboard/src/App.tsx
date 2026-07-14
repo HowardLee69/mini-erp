@@ -1,0 +1,33 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Sidebar } from './components/Sidebar'
+import { HomePage } from './pages/HomePage'
+import { CustomersPage } from './pages/CustomersPage'
+import { OrdersPage } from './pages/OrdersPage'
+import { ProductsPage } from './pages/ProductsPage'
+import { AskPage } from './pages/AskPage'
+
+const queryClient = new QueryClient()
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <div className="app-shell">
+          <Sidebar />
+          <main className="main-content">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/customers" element={<CustomersPage />} />
+              <Route path="/orders" element={<OrdersPage />} />
+              <Route path="/products" element={<ProductsPage />} />
+              <Route path="/ask" element={<AskPage />} />
+            </Routes>
+          </main>
+        </div>
+      </BrowserRouter>
+    </QueryClientProvider>
+  )
+}
+
+export default App
