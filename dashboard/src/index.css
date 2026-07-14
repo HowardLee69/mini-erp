@@ -6,6 +6,15 @@ body {
   margin: 0;
   font-family: system-ui, -apple-system, sans-serif;
   color: #1a1a1a;
+  background: #f3f4f6;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+h3 {
+  margin-top: 1.5rem;
 }
 
 .app-shell {
@@ -24,6 +33,8 @@ body {
 .sidebar h1 {
   font-size: 1.1rem;
   margin: 0 0 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #374151;
 }
 
 .sidebar nav ul {
@@ -56,6 +67,7 @@ body {
 .main-content {
   flex: 1;
   padding: 2rem;
+  background: #fff;
 }
 
 table {
@@ -73,6 +85,49 @@ td {
 
 th {
   background: #f9fafb;
+}
+
+tbody tr:nth-child(even) {
+  background: #f9fafb;
+}
+
+tbody tr:hover {
+  background: #f3f4f6;
+}
+
+.home-cards {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.home-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: 140px;
+  padding: 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.home-card:hover {
+  border-color: #2563eb;
+}
+
+.home-card-count {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.home-card-label {
+  font-size: 0.85rem;
+  color: #6b7280;
 }
 
 form {
