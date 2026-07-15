@@ -307,3 +307,9 @@ form label.checkbox-label {
   gap: 0.4rem;
   align-items: center;
 }
+
+.section-divider {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+}

@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getProductionBatchTraceability } from '../api/production'
+import { getSuppliers } from '../api/suppliers'
 import { Loading } from '../components/Loading'
 import { ErrorBox } from '../components/ErrorBox'
 
@@ -16,6 +17,10 @@ export function ProductionDetailPage() {
     queryKey: ['production', batchId, 'supplier-batches'],
     queryFn: () => getProductionBatchTraceability(batchId),
   })
+  const suppliersQuery = useQuery({ queryKey: ['suppliers'], queryFn: getSuppliers })
+  const supplierNameById = new Map(
+    (suppliersQuery.data ?? []).map((supplier) => [supplier.id, supplier.name]),
+  )
 
   return (
     <div>
@@ -43,7 +48,7 @@ export function ProductionDetailPage() {
             {supplierBatches.map((batch) => (
               <tr key={batch.id}>
                 <td>{batch.id}</td>
-                <td>#{batch.supplier_id}</td>
+                <td>{supplierNameById.get(batch.supplier_id) ?? `#${batch.supplier_id}`}</td>
                 <td>{batch.material_name}</td>
                 <td>{batch.batch_no}</td>
                 <td>{batch.received_date}</td>
