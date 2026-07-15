@@ -3,8 +3,12 @@ import { NavLink } from 'react-router-dom'
 const links = [
   { to: '/', label: 'Home', end: true },
   { to: '/customers', label: 'Customers' },
+  { to: '/leads', label: 'Leads' },
   { to: '/orders', label: 'Orders' },
   { to: '/products', label: 'Products' },
+  { to: '/suppliers', label: 'Suppliers' },
+  { to: '/production', label: 'Production' },
+  { to: '/reconciliation', label: 'Reconciliation' },
   { to: '/ask', label: 'Ask AI' },
 ]
 
