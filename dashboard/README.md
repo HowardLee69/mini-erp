@@ -19,16 +19,24 @@ and product management, plus a transparent natural-language query page over live
 - **UI driven by an unpredictable API shape** — the AI query page renders a results table whose
   columns aren't known until the response arrives (they depend on whatever SQL the LLM generated),
   handling `null` cells and empty result sets without hardcoding a schema.
+- **Full business-process coverage, not just CRUD reads** — order placement with live stock
+  validation, an idempotent payment-webhook demo (same `gateway_txn_id` twice → `ok` then
+  `duplicate`), offline batch-job reconciliation results, MES-style supplier→production
+  traceability, and CRM lead-to-customer conversion — each wired to the backend's actual business
+  rules (409 on insufficient stock, 409 on re-converting a lead, etc.), not just its happy path.
 
 ## Architecture
 
 ```
 dashboard/src/
-  api/client.ts   # centralized fetch: base URL from env, res.ok check, JSON parse, ApiError
-  api/*.ts        # per-resource calls (getCustomers/createCustomer/getOrders/getProducts/askAi)
-  pages/          # CustomersPage / OrdersPage / ProductsPage / AskPage / HomePage
+  api/client.ts   # centralized fetch: base URL from env, res.ok check, JSON parse, ApiError,
+                  #   formatErrorDetail (handles both FastAPI 422-array and plain-string detail shapes)
+  api/*.ts        # per-resource calls: customers, orders, products, leads, suppliers, production,
+                  #   reconciliation, integrationLogs, webhooks, ai
+  pages/          # one page per resource, plus detail pages (OrderDetailPage, ProductionDetailPage,
+                  #   CustomerDetailPage) and list+form pages (Customers/Orders/Products/Leads/Suppliers)
   components/     # Sidebar / Loading / ErrorBox
-  types/          # Customer / Order / Product / NLQueryResult (mirrors backend Pydantic schemas)
+  types/          # one file per resource, mirrors the backend's Pydantic schemas
   App.tsx         # QueryClientProvider + BrowserRouter + layout + routes
 ```
 
@@ -39,6 +47,7 @@ dashboard/src/
 ```bash
 ../.venv/bin/python -m uvicorn app.main:app --reload --port 8001
 ../.venv/bin/python scripts/seed.py   # first run only — seeds 3 customers / 3 orders / 4 products
+../.venv/bin/python -m app.jobs.reconcile   # offline batch job — Reconciliation page is empty without this
 ```
 
 **Frontend** (from `units/biz1/build/dashboard/`):
@@ -94,3 +103,21 @@ paths: a validation-rejected customer and a query the AI layer refuses to run).
 6. **Sidebar + flexbox layout, no UI framework** — `<Sidebar>` (fixed width) + `<main flex:1>`
    covers the whole app; styling is plain CSS in `index.css`, deliberately plain per the brief
    (clean and professional, not decorative).
+
+7. **One error-detail parser for two incompatible 422 shapes** — FastAPI's `detail` field is an
+   array of `{loc, msg}` when Pydantic body validation fails, but a bare string when a route raises
+   `HTTPException(422, "some string")` for a business-rule check (e.g. a duplicate product id in an
+   order). `formatErrorDetail()` in `api/client.ts` handles both and is shared by every form
+   (customers, orders, products) instead of each page re-solving the same parsing problem.
+
+8. **Idempotency is demonstrated, not just implemented** — the "simulate payment" button on the
+   order detail page sends a fixed `gateway_txn_id` derived from the order id (`demo-pay-{id}`)
+   rather than a random one, so clicking it twice is a real idempotency test: first click records
+   the payment, second click gets back `{status: "duplicate"}` from the same webhook endpoint the
+   real payment gateway would call.
+
+9. **Reconciliation and integration logs share a page, not a sidebar entry each** — both are
+   read-mostly ops/monitoring views over data the UI itself doesn't generate in real time
+   (reconciliation is an offline batch job; integration logs are a dispatch audit trail), so they're
+   grouped under one `/reconciliation` route with a section divider instead of adding two more
+   nav items for what's really one "ops health" concern.
