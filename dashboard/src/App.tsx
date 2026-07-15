@@ -7,6 +7,7 @@ import { OrdersPage } from './pages/OrdersPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
 import { ProductsPage } from './pages/ProductsPage'
 import { AskPage } from './pages/AskPage'
+import { ReconciliationPage } from './pages/ReconciliationPage'
 
 const queryClient = new QueryClient()
 
@@ -24,6 +25,7 @@ function App() {
               <Route path="/orders/:id" element={<OrderDetailPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/ask" element={<AskPage />} />
+              <Route path="/reconciliation" element={<ReconciliationPage />} />
             </Routes>
           </main>
         </div>

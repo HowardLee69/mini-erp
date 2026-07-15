@@ -274,3 +274,30 @@ form label.checkbox-label {
   color: #92400e;
   font-weight: 600;
 }
+
+.page-note {
+  color: #6b7280;
+  font-size: 0.9rem;
+  max-width: 560px;
+}
+
+.status-matched {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-underpaid,
+.status-overpaid {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-orphan_payment {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-unpaid_order {
+  background: #f3f4f6;
+  color: #4b5563;
+}
