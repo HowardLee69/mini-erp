@@ -6,3 +6,11 @@ export interface Product {
   list_price: string
   current_stock: number
 }
+
+export interface ProductCreate {
+  sku: string
+  name: string
+  // sent as a numeric string ("12.50") — Pydantic's Decimal field accepts it.
+  list_price: string
+  current_stock: number
+}
