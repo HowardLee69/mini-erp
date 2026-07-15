@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getOrders, createOrder } from '../api/orders'
 import { getCustomers } from '../api/customers'
@@ -179,7 +180,9 @@ export function OrdersPage() {
           <tbody>
             {ordersQuery.data.map((order) => (
               <tr key={order.id}>
-                <td>{order.id}</td>
+                <td>
+                  <Link to={`/orders/${order.id}`}>#{order.id}</Link>
+                </td>
                 <td>{customerNameById.get(order.customer_id) ?? `#${order.customer_id}`}</td>
                 <td>
                   <span className={`status status-${order.status}`}>{order.status}</span>

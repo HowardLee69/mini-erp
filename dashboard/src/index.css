@@ -247,3 +247,30 @@ form label.checkbox-label {
   align-items: center;
   gap: 0.4rem;
 }
+
+.detail-list {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  row-gap: 0.5rem;
+  max-width: 400px;
+  margin-bottom: 1.5rem;
+}
+
+.detail-list dt {
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.detail-list dd {
+  margin: 0;
+}
+
+.notice-success {
+  color: #166534;
+  font-weight: 600;
+}
+
+.notice-warning {
+  color: #92400e;
+  font-weight: 600;
+}
