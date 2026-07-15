@@ -7,3 +7,14 @@ export interface Order {
   custom: boolean
   created_at: string
 }
+
+export interface OrderItemCreate {
+  product_id: number
+  qty: number
+}
+
+export interface OrderCreate {
+  customer_id: number
+  items: OrderItemCreate[]
+  custom: boolean
+}
