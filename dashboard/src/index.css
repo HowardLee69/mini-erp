@@ -301,3 +301,9 @@ form label.checkbox-label {
   background: #f3f4f6;
   color: #4b5563;
 }
+
+.inline-actions {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
