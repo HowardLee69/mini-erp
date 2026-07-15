@@ -5,6 +5,10 @@ export function getCustomers() {
   return get<Customer[]>('/customers')
 }
 
+export function getCustomer(id: number) {
+  return get<Customer>(`/customers/${id}`)
+}
+
 export function createCustomer(data: CustomerCreate) {
   // Pydantic's plain `str` accepts "" as valid, so a blank name would silently
   // create a garbage record instead of hitting real validation. Omitting the key

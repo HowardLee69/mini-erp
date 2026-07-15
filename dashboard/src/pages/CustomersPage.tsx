@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createCustomer, getCustomers } from '../api/customers'
 import { ApiError, formatErrorDetail } from '../api/client'
@@ -56,7 +57,9 @@ export function CustomersPage() {
               <tr key={customer.id}>
                 <td>{customer.id}</td>
                 <td>{customer.type}</td>
-                <td>{customer.name}</td>
+                <td>
+                  <Link to={`/customers/${customer.id}`}>{customer.name}</Link>
+                </td>
                 <td>{customer.contact_info ?? '—'}</td>
               </tr>
             ))}
