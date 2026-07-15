@@ -1,23 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createCustomer, getCustomers } from '../api/customers'
-import { ApiError } from '../api/client'
+import { ApiError, formatErrorDetail } from '../api/client'
 import { Loading } from '../components/Loading'
 import { ErrorBox } from '../components/ErrorBox'
-
-interface FieldError {
-  field: string
-  msg: string
-}
-
-function parseFieldErrors(body: unknown): FieldError[] {
-  const detail = (body as { detail?: unknown } | null)?.detail
-  if (!Array.isArray(detail)) return []
-  return detail.map((entry: { loc: unknown[]; msg: string }) => ({
-    field: String(entry.loc[entry.loc.length - 1]),
-    msg: entry.msg,
-  }))
-}
 
 export function CustomersPage() {
   const queryClient = useQueryClient()
@@ -45,7 +31,7 @@ export function CustomersPage() {
 
   const fieldErrors =
     mutation.error instanceof ApiError && mutation.error.status === 422
-      ? parseFieldErrors(mutation.error.body)
+      ? formatErrorDetail(mutation.error.body)
       : []
 
   return (
@@ -96,10 +82,8 @@ export function CustomersPage() {
         </button>
         {fieldErrors.length > 0 && (
           <ul className="field-errors">
-            {fieldErrors.map((err) => (
-              <li key={err.field}>
-                {err.field}: {err.msg}
-              </li>
+            {fieldErrors.map((msg, index) => (
+              <li key={index}>{msg}</li>
             ))}
           </ul>
         )}
