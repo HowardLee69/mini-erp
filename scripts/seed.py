@@ -14,6 +14,7 @@ from app.repositories import customers as customer_repo
 from app.repositories import leads as lead_repo
 from app.repositories import production as production_repo
 from app.repositories import products as product_repo
+from app.repositories import integration_logs as log_repo
 from app.repositories import suppliers as supplier_repo
 from app.schemas import OrderItemCreate
 from app.services import orders as order_service
@@ -119,6 +120,28 @@ def main() -> None:
             db, gateway_txn_id="seed-pay-2", order_id=order_custom.id,
             amount=order_custom.total_amount - Decimal("50.00"), method="bank_transfer", paid_at=now,
         )
+
+        # --- demo extras(dashboard 展示用):補齊 5 種對帳狀態 + 一筆 failed integration_log ---
+        # overpaid:新訂單付超額(actual > total → overpaid)
+        order_over = order_service.place_order(
+            db, customer_id=c1.id, items=[OrderItemCreate(product_id=p2.id, qty=1)], custom=False
+        )
+        payment_service.handle_payment_webhook(
+            db, gateway_txn_id="seed-pay-over", order_id=order_over.id,
+            amount=order_over.total_amount + Decimal("30.00"), method="credit_card", paid_at=now,
+        )
+        # orphan_payment:order_id=None 的孤兒入帳(只記款、不指向訂單)
+        payment_service.handle_payment_webhook(
+            db, gateway_txn_id="seed-pay-orphan", order_id=None,
+            amount=Decimal("150.00"), method="bank_transfer", paid_at=now,
+        )
+        # failed integration_log(retry demo):模擬客製單的生產派工失敗(action_type 對齊真實派工才可 retry)
+        failed_log = log_repo.create_log(
+            db, source_type="order", source_id=order_custom.id,
+            action_type="production_batch.create", target_type="production_batch", status="failed",
+        )
+        log_repo.mark_failed(db, failed_log.id, "模擬下游逾時(demo)")
+        db.commit()
     finally:
         db.close()
     print("seed done")
