@@ -16,18 +16,20 @@ export function CustomersPage() {
 
   const [type, setType] = useState('individual')
   const [name, setName] = useState('')
+  const [contactInfo, setContactInfo] = useState('')
 
   const mutation = useMutation({
     mutationFn: createCustomer,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] })
       setName('')
+      setContactInfo('')
     },
   })
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    mutation.mutate({ type, name })
+    mutation.mutate({ type, name, contact_info: contactInfo.trim() || undefined })
   }
 
   const fieldErrors =
@@ -79,6 +81,14 @@ export function CustomersPage() {
         <label>
           Name
           <input value={name} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <label>
+          Contact
+          <input
+            value={contactInfo}
+            onChange={(event) => setContactInfo(event.target.value)}
+            placeholder="phone / email"
+          />
         </label>
         <button type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? 'Saving…' : 'Add'}

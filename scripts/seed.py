@@ -121,6 +121,59 @@ def main() -> None:
             amount=order_custom.total_amount - Decimal("50.00"), method="bank_transfer", paid_at=now,
         )
 
+        # --- bulk demo data(讓 dashboard 像真實系統:更多客戶/產品/線索/供應商/訂單)---
+        extra_customers = [
+            customer_repo.create_customer(db, type=t, name=n, contact_info=ci)
+            for t, n, ci in [
+                ("company", "沁蘭生技有限公司", "02-2765-4321"),
+                ("individual", "黃先生", "0955-100-200"),
+                ("individual", "吳小姐", "0921-333-444"),
+                ("company", "自然美學股份有限公司", "03-456-7890"),
+                ("individual", "劉先生", "0988-777-666"),
+                ("individual", "蔡小姐", "0910-222-888"),
+                ("company", "香氣生活館", "04-2200-1199"),
+                ("individual", "鄭小姐", "0966-555-123"),
+            ]
+        ]
+        extra_products = [
+            product_repo.create_product(db, sku=sku, name=nm, list_price=Decimal(pr), current_stock=st)
+            for sku, nm, pr, st in [
+                ("DIFF-003", "檀香擴香瓶", "520.00", 60),
+                ("OIL-003", "薄荷精油 10ml", "240.00", 80),
+                ("OIL-004", "甜橙精油 10ml", "220.00", 75),
+                ("DIFF-004", "雪松擴香瓶", "460.00", 55),
+                ("SOAP-001", "手工精油皂", "180.00", 90),
+                ("CAND-001", "香氛蠟燭", "390.00", 65),
+            ]
+        ]
+        for nm, src, st in [
+            ("周小姐", "facebook", "new"), ("孫先生", "google", "contacted"),
+            ("錢小姐", "referral", "qualified"), ("趙先生", "instagram", "new"),
+            ("郭先生", "event", "qualified"), ("何小姐", "website", "contacted"),
+        ]:
+            lead_repo.create_lead(db, name=nm, source=src, status=st)
+        for nm, ci in [("東方草本原料行", "05-1234-000"), ("純淨萃取供應商", "06-9876-543")]:
+            supplier_repo.create_supplier(db, name=nm, contact_info=ci)
+        db.commit()
+
+        # bulk 訂單 + 付款(多筆,涵蓋 matched / underpaid / 未付;部分客製觸發生產批)
+        all_customers = [c_company, c1, c2] + extra_customers
+        order_products = [p1, p2, p3] + extra_products
+        for i, cust in enumerate(all_customers):
+            prod = order_products[i % len(order_products)]
+            o = order_service.place_order(
+                db, customer_id=cust.id,
+                items=[OrderItemCreate(product_id=prod.id, qty=1 + (i % 2))],
+                custom=(i % 5 == 0),
+            )
+            if i % 3 != 0:  # 約 2/3 有付款,其餘留未付
+                amount = o.total_amount if i % 3 == 1 else o.total_amount - Decimal("20.00")
+                payment_service.handle_payment_webhook(
+                    db, gateway_txn_id=f"seed-bulk-{o.id}", order_id=o.id,
+                    amount=amount, method="credit_card", paid_at=now,
+                )
+        db.commit()
+
         # --- demo extras(dashboard 展示用):補齊 5 種對帳狀態 + 一筆 failed integration_log ---
         # overpaid:新訂單付超額(actual > total → overpaid)
         order_over = order_service.place_order(
